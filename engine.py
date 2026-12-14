@@ -2,7 +2,10 @@ import math, os, re, subprocess, time
 from datetime import datetime, timezone
 from pathlib import Path
 import requests
-from AppKit import NSWorkspace
+try:
+ from AppKit import NSWorkspace
+except Exception:  # non-macOS (tests/CI): activity sampling is unavailable
+ NSWorkspace=None
 from db import add_activity, recent_activity, upsert_repo, load_settings, cleanup_activity, connect
 from i18n import tr, normalize_language
 
@@ -44,12 +47,14 @@ CATEGORY_RULES=[
 ]
 
 def frontmost_app():
+ if NSWorkspace is None:return ("","")
  try:
   a=NSWorkspace.sharedWorkspace().frontmostApplication()
   return (a.localizedName() or "",a.bundleIdentifier() or "")
  except Exception:return ("","")
 
 def sample_activity():
+ if NSWorkspace is None:return ""
  ws=NSWorkspace.sharedWorkspace()
  front_name,front_bundle=frontmost_app()
  active=[]
